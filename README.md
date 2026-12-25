@@ -1,5 +1,12 @@
 # ระบบสุริยะ 3D (Three.js)
 
+**Live: https://pbseiya.github.io/solar-system-3d/**
+
+[![Live demo](https://img.shields.io/badge/live-GitHub%20Pages-3b82f6)](https://pbseiya.github.io/solar-system-3d/)
+
+- ดู Prompt ที่ใช้สร้างหน้านี้: [PROMPT.md](PROMPT.md) (ในหน้าเว็บมีลิงก์อยู่ท้ายแผงควบคุม)
+- วิธีเอาขึ้น GitHub Pages: [PUBLISH-PROMPT.md](PUBLISH-PROMPT.md)
+
 หน้าเว็บ Wikipedia-style ระบบสุริยะแบบ 3D — ไฟล์เดียวจบ (`index.html`) ใช้ Three.js r160 จาก CDN
 
 ## เปิดใช้งาน
