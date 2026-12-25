@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ระบบสุริยะ · Solar System 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04060d; --ink:#eaf0ff; --muted:#9fb0cc;
+    --glass:rgba(12,18,34,.72); --line:rgba(140,180,255,.16);
+    --accent:#7cc4ff; --accent2:#ffd27a;
+    --font:"IBM Plex Sans Thai","Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+  canvas{display:block}
+  #ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #ui > *{pointer-events:auto}
+  .glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+
+  #brand{position:absolute;left:22px;top:16px;pointer-events:none!important}
+  #brand h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.06em;background:linear-gradient(90deg,#eaf3ff,#9fd0ff 45%,#ffd9a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase}
+
+  #panel{position:absolute;left:22px;top:74px;width:272px;max-height:calc(100vh - 100px);overflow:auto;border-radius:18px;padding:14px 14px 16px;scrollbar-width:thin}
+  #panel h2{margin:0 0 2px;font-size:12px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:600}
+  #panel .sub{font-size:11px;color:var(--muted);margin-bottom:12px}
+  .sect{border-top:1px solid var(--line);padding:11px 0 4px;margin-top:6px}
+  .sect:first-of-type{border-top:0;margin-top:0}
+  .sect-title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  .row label{font-size:12.5px;color:#dbe6fb;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+  input[type=checkbox]{appearance:none;width:30px;height:17px;border-radius:9px;background:rgba(255,255,255,.11);position:relative;transition:.18s;cursor:pointer;flex:0 0 auto;border:1px solid rgba(255,255,255,.08)}
+  input[type=checkbox]::after{content:"";position:absolute;top:1.5px;left:2px;width:12px;height:12px;border-radius:50%;background:#c3d2ea;transition:.18s}
+  input[type=checkbox]:checked{background:linear-gradient(90deg,#2e7bb8,#58a7e6)}
+  input[type=checkbox]:checked::after{left:14px;background:#fff}
+  input[type=range]{width:100%;accent-color:#6cb6f5;height:18px}
+  select{width:100%;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);font-family:var(--font);font-size:13px;outline:none}
+  .chips{display:flex;gap:6px}
+  .chip{flex:1;text-align:center;padding:7px 6px;border-radius:10px;font-size:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;color:var(--muted);transition:.15s;user-select:none}
+  .chip.on{background:linear-gradient(180deg,rgba(108,182,245,.28),rgba(108,182,245,.12));color:#fff;border-color:rgba(122,196,255,.6);box-shadow:0 0 0 1px rgba(122,196,255,.15) inset}
+  .btn{width:100%;padding:9px 10px;border-radius:10px;font-size:12.5px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer;font-family:var(--font);transition:.15s}
+  .btn:hover{background:rgba(122,196,255,.16);border-color:rgba(122,196,255,.45)}
+  .val{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--accent);min-width:66px;text-align:right}
+
+  #info{position:absolute;right:22px;bottom:22px;width:308px;border-radius:18px;padding:14px 16px;display:none}
+  #info.show{display:block;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #info .nm{display:flex;align-items:baseline;gap:8px}
+  #info .nm b{font-size:20px;font-weight:600;letter-spacing:.01em}
+  #info .nm span{font-size:12px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  #info .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-top:10px;font-size:12px}
+  #info .facts dt{color:var(--muted)}
+  #info .facts dd{margin:0;text-align:right;color:#e8f0ff}
+  #info .note{margin-top:9px;font-size:11.5px;line-height:1.55;color:#b9c9e4;border-top:1px solid var(--line);padding-top:8px}
+
+  #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+  .plabel{position:absolute;transform:translate(-50%,-140%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;transition:opacity .2s;user-select:none}
+  .plabel .t{font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:.02em;color:#f2f7ff;padding:2px 9px 1px;border-radius:999px;background:rgba(6,11,22,.55);border:1px solid rgba(160,200,255,.28);backdrop-filter:blur(6px);text-shadow:0 1px 10px rgba(120,180,255,.55)}
+  .plabel .e{font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:rgba(190,212,245,.72);text-shadow:0 1px 6px #000}
+  .plabel.sel .t{border-color:var(--accent);color:#fff;box-shadow:0 0 0 3px rgba(108,182,245,.18),0 0 22px rgba(108,182,245,.6);background:rgba(12,30,55,.8)}
+  .plabel.sun .t{color:#ffe3a3;border-color:rgba(255,209,129,.5)}
+  .plabel.dim{opacity:.25}
+
+  #hint{position:absolute;left:22px;bottom:18px;font-size:11.5px;color:var(--muted);letter-spacing:.02em;pointer-events:none!important;opacity:.85}
+  #toggle-ui{position:absolute;left:22px;top:74px;display:none;border-radius:12px;padding:8px 12px;font-size:13px;cursor:pointer}
+  @media (max-width:760px){
+    #panel{display:none}
+    body.ui-open #panel{display:block;top:118px;width:calc(100vw - 44px);max-height:calc(100vh - 150px)}
+    #toggle-ui{display:block}
+    #info{width:calc(100vw - 44px);right:22px;bottom:18px}
+    #hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div id="brand">
+    <h1>ระบบสุริยะ</h1>
+    <p>Solar System · Three.js</p>
+  </div>
+
+  <div id="toggle-ui" class="glass">☰ เมนู</div>
+
+  <aside id="panel" class="glass">
+    <h2>แผงควบคุม</h2>
+    <div class="sub">ปรับมุมมอง เวลา และสิ่งที่แสดง</div>
+
+    <div class="sect">
+      <div class="sect-title">กล้อง</div>
+      <select id="target" aria-label="เลือกดาว"></select>
+      <div class="row"><label><input type="checkbox" id="follow" checked /> ติดตามดาวที่เลือก</label></div>
+      <button class="btn" id="resetView">รีเซ็ตมุมมอง</button>
+    </div>
+
+    <div class="sect">
+      <div class="sect-title">เวลา</div>
+      <div class="chips">
+        <div class="chip on" id="playBtn">⏸ หยุด</div>
+        <div class="chip" id="nowBtn">วันนี้</div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label style="font-size:12px;color:var(--muted)">ความเร็ว</label>
+        <span class="val" id="speedVal">1 วัน/วิ</span>
+      </div>
+      <input type="range" id="speed" min="0" max="100" value="32" />
+      <div class="row"><span class="val" id="dateVal" style="text-align:left;color:var(--muted)">—</span></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-title">แสดง / ซ่อน</div>
+      <div class="row"><label><input type="checkbox" id="cLabels" checked /> ป้ายชื่อดาว</label></div>
+      <div class="row"><label><input type="checkbox" id="cOrbits" checked /> เส้นวงโคจร</label></div>
+      <div class="row"><label><input type="checkbox" id="cMoons" checked /> ดวงจันทร์บริวาร</label></div>
+      <div class="row"><label><input type="checkbox" id="cRings" checked /> วงแหวน</label></div>
+      <div class="row"><label><input type="checkbox" id="cBelt" checked /> แถบดาวเคราะห์น้อย</label></div>
+      <div class="row"><label><input type="checkbox" id="cStars" checked /> ดาวพื้นหลัง</label></div>
+      <div class="row"><label><input type="checkbox" id="cGlow" checked /> แสงเรือง (Bloom)</label></div>
+      <div class="row"><label><input type="checkbox" id="cReal" /> ขนาดดาวตามจริง</label></div>
+    </div>
+  </aside>
+
+  <div id="info" class="glass"></div>
+  <div id="hint">ลาก = หมุนกล้อง · ล้อเมาส์ = ซูม · คลิกดาว หรือ ป้ายชื่อ = เลือก</div>
+</div>
+<div id="labels"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = (s) => document.querySelector(s);
+
+/* ---------- renderer / scene / camera ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.05, 6000);
+camera.position.set(0, 135, 300);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 0.35;
+controls.maxDistance = 1400;
+controls.rotationSpeed = 0.55;
+controls.target.set(0, 0, 0);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------- procedural noise ---------- */
+function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function makeNoise(seed) {
+  const r = rng(seed), perm = new Float32Array(65536);
+  for (let i = 0; i < perm.length; i++) perm[i] = r();
+  const at = (x, y) => perm[((y & 255) << 8) | (x & 255)];
+  function vn(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  return (x, y, oct = 4) => {
+    let f = 1, amp = 0.5, sum = 0, norm = 0;
+    for (let i = 0; i < oct; i++) { sum += vn(x * f, y * f) * amp; norm += amp; f *= 2; amp *= 0.5; }
+    return sum / norm;
+  };
+}
+
+/* ---------- texture helpers ---------- */
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const mix = (a, b, k) => a + (b - a) * k;
+
+function planetTexture(seed, o) {
+  const W = o.w || 512, H = o.h || 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(W, H), d = img.data;
+  const fbm = makeNoise(seed), fbm2 = makeNoise(seed + 77);
+  const stops = o.stops.map(([t, hex]) => ({ t, c: new THREE.Color(hex) }));
+  const ramp = (t) => {
+    t = clamp01(t);
+    for (let i = 1; i < stops.length; i++) {
+      if (t <= stops[i].t) {
+        const a = stops[i - 1], b = stops[i], k = (t - a.t) / ((b.t - a.t) || 1);
+        return { r: mix(a.c.r, b.c.r, k), g: mix(a.c.g, b.c.g, k), b: mix(a.c.b, b.c.b, k) };
+      }
+    }
+    const l = stops[stops.length - 1].c; return { r: l.r, g: l.g, b: l.b };
+  };
+  const bf = o.bandsFreq || 0, ba = o.bandsAmp || 0, na = o.noiseAmp == null ? 0.55 : o.noiseAmp;
+  const tilt = o.tilt || 0;
+  for (let y = 0; y < H; y++) {
+    const v = y / H;
+    for (let x = 0; x < W; x++) {
+      const u = x / W;
+      let n = fbm(u * 256, v * 128); // seamless in u (period 256)
+      let n2 = fbm2(u * 256 + 41, v * 128 + 17);
+      let t;
+      if (bf > 0) {
+        const warp = o.turb == null ? 0.035 : o.turb;
+        const band = 0.5 + 0.5 * Math.sin((v + tilt + (n - 0.5) * warp) * Math.PI * bf * 2);
+        t = mix(0.5, band, ba) * 0.72 + n * (1 - ba) * 0.28 + n2 * 0.12;
+      } else {
+        t = 0.5 + (n - 0.5) * na * 2 + (n2 - 0.5) * 0.35 * na * 2;
+      }
+      let col = ramp(t);
+      if (o.poleIce) {
+        const pl = Math.abs(v - 0.5) * 2;
+        const k = clamp01((pl - o.poleIce) / 0.09) * clamp01(0.75 + n * 0.6);
+        col = { r: mix(col.r, 0.95, k), g: mix(col.g, 0.97, k), b: mix(col.b, 1.0, k) };
+      }
+      if (o.spot) {
+        const s = o.spot, du = Math.min(Math.abs(u - s.u), 1 - Math.abs(u - s.u)) / s.rx, dv = (v - s.v) / s.ry;
+        const dd = du * du + dv * dv;
+        if (dd < 1) { const k = Math.pow(1 - dd, 0.7); col = { r: mix(col.r, s.c[0], k), g: mix(col.g, s.c[1], k), b: mix(col.b, s.c[2], k) }; }
+      }
+      const i = (y * W + x) * 4;
+      d[i] = Math.round(clamp01(col.r) ** (1 / 2.2) * 255);
+      d[i + 1] = Math.round(clamp01(col.g) ** (1 / 2.2) * 255);
+      d[i + 2] = Math.round(clamp01(col.b) ** (1 / 2.2) * 255);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+function radialTexture(stops, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  stops.forEach(([t, col]) => gr.addColorStop(t, col));
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/* ---------- data ---------- */
+const DIST = (au) => 26 * Math.pow(au, 0.6);          // ย่อระยะแบบลอการิทึมเพื่อให้เห็นทุกดาว
+const SUN_R = 10.5;                                    // รัศมีดวงอาทิตย์ในฉาก
+const EARTH_R_KM = 6371;
+
+const PLANETS = [
+  { key:'mercury', th:'ดาวพุธ', en:'Mercury', au:0.387, ecc:0.206, inc:7.0, period:87.97, rot:1407.6, rKm:4879, tilt:0.03,
+    tex:{ stops:[[0,'#26242a'],[.45,'#66605a'],[.72,'#8f887c'],[1,'#c9c0b4']], noiseAmp:.55 },
+    facts:[['เส้นผ่านศูนย์กลาง','4,879 กม.'],['ห่างจากดวงอาทิตย์','0.39 AU · 57.9 ล้าน กม.'],['โคจรครบรอบ','88 วัน'],['หมุนรอบตัวเอง','58.6 วัน'],['ดวงจันทร์','0'],['อุณหภูมิ','−173 ถึง 427 °C']],
+    note:'ดาวที่เล็กและใกล้ดวงอาทิตย์ที่สุด — กลางวันร้อนจัด กลางคืนเย็นจัด เพราะไม่มีบรรยากาศกักความร้อน' },
+
+  { key:'venus', th:'ดาวศุกร์', en:'Venus', au:0.723, ecc:0.007, inc:3.4, period:224.7, rot:-5832.5, rKm:12104, tilt:177.4,
+    tex:{ stops:[[0,'#7a5a2a'],[.4,'#c9a25a'],[.7,'#e8cf92'],[1,'#f8ebc5']], bandsFreq:5, bandsAmp:.35, turb:.07, noiseAmp:.4 },
+    facts:[['เส้นผ่านศูนย์กลาง','12,104 กม.'],['ห่างจากดวงอาทิตย์','0.72 AU · 108 ล้าน กม.'],['โคจรครบรอบ','225 วัน'],['หมุนรอบตัวเอง','243 วัน (ย้อนกลับ)'],['ดวงจันทร์','0'],['อุณหภูมิ','~464 °C']],
+    note:'ร้อนที่สุด — ปรากฏการณ์เรือนกระจกหนาแน่นด้วย CO₂ ทำให้ร้อนกว่าดาวพุธ และหมุนย้อนทาง' },
+
+  { key:'earth', th:'โลก', en:'Earth', au:1.0, ecc:0.017, inc:0.0, period:365.256, rot:23.93, rKm:6371, tilt:23.44,
+    tex:{ stops:[[0,'#0a2a5e'],[.42,'#16457e'],[.5,'#2f6b3c'],[.62,'#4c7a3f'],[.75,'#8a7a56'],[1,'#eef2f6']], noiseAmp:.9, poleIce:.86 },
+    realTextures:true,
+    moons:[{ th:'ดวงจันทร์', en:'Moon', rKm:1737, dist:3.0, period:27.32, tex:'moon' }],
+    facts:[['เส้นผ่านศูนย์กลาง','12,742 กม.'],['ห่างจากดวงอาทิตย์','1.00 AU · 149.6 ล้าน กม.'],['โคจรครบรอบ','365.25 วัน'],['หมุนรอบตัวเอง','23 ชม. 56 น.'],['ดวงจันทร์','1'],['อุณหภูมิเฉลี่ย','15 °C']],
+    note:'บ้านเดียวของสิ่งมีชีวิตที่เรารู้จัก — มีน้ำเหลว บรรยากาศออกซิเจน และสนามแม่เหล็กที่ช่วยป้องกันลมสุริยะ' },
+
+  { key:'mars', th:'ดาวอังคาร', en:'Mars', au:1.524, ecc:0.093, inc:1.85, period:687, rot:24.62, rKm:6779, tilt:25.19,
+    tex:{ stops:[[0,'#4a1e10'],[.35,'#8c3b1c'],[.65,'#c0652e'],[.85,'#de8a52'],[1,'#f0b184']], noiseAmp:.6, poleIce:.88 },
+    moons:[{ th:'โฟบอส', en:'Phobos', rKm:11, dist:1.35, period:0.319 }, { th:'ดีมอส', en:'Deimos', rKm:6, dist:1.9, period:1.263 }],
+    facts:[['เส้นผ่านศูนย์กลาง','6,779 กม.'],['ห่างจากดวงอาทิตย์','1.52 AU · 228 ล้าน กม.'],['โคจรครบรอบ','687 วัน'],['หมุนรอบตัวเอง','24 ชม. 37 น.'],['ดวงจันทร์','2'],['อุณหภูมิเฉลี่ย','−65 °C']],
+    note:'ดาวแดง — มีภูเขาไฟโอลิมปัสสูงที่สุดในระบบสุริยะ (~22 กม.) และหลักฐานว่าเคยมีแม่น้ำไหล' },
+
+  { key:'jupiter', th:'ดาวพฤหัสบดี', en:'Jupiter', au:5.203, ecc:0.049, inc:1.3, period:4332.6, rot:9.93, rKm:139820, tilt:3.13,
+    tex:{ stops:[[0,'#6b4a2e'],[.25,'#b08a5c'],[.45,'#e0c9a0'],[.6,'#a87a50'],[.8,'#d9bf98'],[1,'#f2e3c4']], bandsFreq:11, bandsAmp:.72, turb:.05, noiseAmp:.5,
+          spot:{ u:.62, v:.62, rx:.09, ry:.05, c:[.78,.32,.22] } },
+    moons:[{ th:'ไอโอ', en:'Io', rKm:1822, dist:3.2, period:1.77, col:0xd8c46a }, { th:'ยูโรปา', en:'Europa', rKm:1561, dist:4.1, period:3.55, col:0xd9cfc0 },
+           { th:'แกนีมีด', en:'Ganymede', rKm:2634, dist:5.2, period:7.15, col:0x9a8f84 }, { th:'คัลลีสโต', en:'Callisto', rKm:2410, dist:6.5, period:16.69, col:0x6f655c }],
+    facts:[['เส้นผ่านศูนย์กลาง','139,820 กม.'],['ห่างจากดวงอาทิตย์','5.20 AU · 778 ล้าน กม.'],['โคจรครบรอบ','11.86 ปี'],['หมุนรอบตัวเอง','9 ชม. 56 น.'],['ดวงจันทร์','95+'],['อุณหภูมิยอดเมฆ','−110 °C']],
+    note:'ดาวก๊าซยักษ์ที่ใหญ่ที่สุด — จุดแดงใหญ่คือพายุหมุนยักษ์ที่สังเกตเห็นมานานกว่า 300 ปี' },
+
+  { key:'saturn', th:'ดาวเสาร์', en:'Saturn', au:9.537, ecc:0.056, inc:2.49, period:10759, rot:10.66, rKm:116460, tilt:26.73,
+    tex:{ stops:[[0,'#7a6644'],[.3,'#c3a86e'],[.55,'#e9d79f'],[.75,'#cdb17a'],[1,'#f4e8c5']], bandsFreq:9, bandsAmp:.6, turb:.04, noiseAmp:.45 },
+    ring:{ inner:1.35, outer:2.35, tint:'#e8d8b0', opacity:.92 },
+    moons:[{ th:'ไททัน', en:'Titan', rKm:2575, dist:7.6, period:15.95, col:0xd9a853 }],
+    facts:[['เส้นผ่านศูนย์กลาง','116,460 กม.'],['ห่างจากดวงอาทิตย์','9.54 AU · 1.43 พันล้าน กม.'],['โคจรครบรอบ','29.46 ปี'],['หมุนรอบตัวเอง','10 ชม. 40 น.'],['ดวงจันทร์','146'],['อุณหภูมิยอดเมฆ','−140 °C']],
+    note:'ดาวที่มีวงแหวนสวยที่สุด — วงแหวนทำจากน้ำแข็งและฝุ่นนับล้านชิ้น หนาจริงเพียงไม่กี่สิบเมตร' },
+
+  { key:'uranus', th:'ดาวยูเรนัส', en:'Uranus', au:19.19, ecc:0.047, inc:0.77, period:30687, rot:-17.24, rKm:50724, tilt:97.77,
+    tex:{ stops:[[0,'#2c6a78'],[.5,'#79c6d4'],[1,'#c6eef5']], bandsFreq:4, bandsAmp:.30, turb:.03, noiseAmp:.3 },
+    ring:{ inner:1.65, outer:1.95, tint:'#9ad4e0', opacity:.35 },
+    moons:[{ th:'ทิทาเนีย', en:'Titania', rKm:788, dist:3.4, period:8.706, col:0xcfd6da }],
+    facts:[['เส้นผ่านศูนย์กลาง','50,724 กม.'],['ห่างจากดวงอาทิตย์','19.2 AU · 2.87 พันล้าน กม.'],['โคจรครบรอบ','84 ปี'],['หมุนรอบตัวเอง','17 ชม. 14 น.'],['ดวงจันทร์','28'],['อุณหภูมิ','~−195 °C']],
+    note:'แกนหมุนเฉียงเกือบ 98° จนเหมือนนอนกลิ้งไปตามวงโคจร — ดาวน้ำแข็งสีฟ้าอมเขียว' },
+
+  { key:'neptune', th:'ดาวเนปจูน', en:'Neptune', au:30.07, ecc:0.009, inc:1.77, period:60190, rot:16.11, rKm:49244, tilt:28.32,
+    tex:{ stops:[[0,'#102a6e'],[.45,'#2f58c4'],[.8,'#6a8fe6'],[1,'#b8cdf9']], bandsFreq:5, bandsAmp:.32, turb:.04, noiseAmp:.35 },
+    moons:[{ th:'ไทรตอน', en:'Triton', rKm:1353, dist:4.2, period:-5.877, col:0xbfd0d6 }],
+    facts:[['เส้นผ่านศูนย์กลาง','49,244 กม.'],['ห่างจากดวงอาทิตย์','30.1 AU · 4.50 พันล้าน กม.'],['โคจรครบรอบ','164.8 ปี'],['หมุนรอบตัวเอง','16 ชม. 6 น.'],['ดวงจันทร์','16'],['อุณหภูมิ','~−200 °C']],
+    note:'ดาวที่อยู่ไกลที่สุด — ลมแรงที่สุดในระบบสุริยะ (เกิน 2,000 กม./ชม.) และมีวงโคจรที่ค่อนข้างกลม' }
+];
+
+/* ---------- พื้นหลังดาว ---------- */
+const starMat = new THREE.PointsMaterial({ size: 1.9, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: .85, depthWrite: false });
+const starGeo = new THREE.BufferGeometry();
+{
+  const N = 9000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  const r = rng(20261225);
+  for (let i = 0; i < N; i++) {
+    const th = r() * Math.PI * 2, ph = Math.acos(2 * r() - 1), rad = 1200 + r() * 1400;
+    pos[i * 3] = Math.sin(ph) * Math.cos(th) * rad;
+    pos[i * 3 + 1] = Math.cos(ph) * rad;
+    pos[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * rad;
+    const t = r(), b = 0.62 + r() * 0.38;
+    col[i * 3] = b * (0.82 + t * 0.25);
+    col[i * 3 + 1] = b * (0.86 + t * 0.1);
+    col[i * 3 + 2] = b * (1.0 - t * 0.18);
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  starGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+}
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+/* ---------- แสง ---------- */
+const ambient = new THREE.AmbientLight(0x8fb2ff, 0.16);
+scene.add(ambient);
+const sunLight = new THREE.PointLight(0xfff0d8, 3.4, 0, 0); // decay 0 → สว่างเท่ากันทุกวงโคจร
+scene.add(sunLight);
+
+/* ---------- ดวงอาทิตย์ ---------- */
+const sunTex = planetTexture(4242, {
+  w: 1024, h: 512, noiseAmp: 0.5,
+  stops: [[0, '#a8480c'], [.35, '#e07c14'], [.62, '#ffb42e'], [.85, '#ffe08a'], [1, '#fff6d8']]
+});
+const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshBasicMaterial({ map: sunTex }));
+const sunHolder = new THREE.Group();
+sunHolder.add(sunMesh);
+scene.add(sunHolder);
+
+const glowTex = radialTexture([[0, 'rgba(255,238,190,1)'], [.18, 'rgba(255,196,90,.72)'], [.42, 'rgba(255,140,40,.24)'], [1, 'rgba(255,90,0,0)']], 512);
+const glowA = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .95 }));
+const glowB = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .45 }));
+glowA.scale.set(30, 30, 1);
+glowB.scale.set(72, 72, 1);
+sunHolder.add(glowA, glowB);
+
+/* ---------- สเกล ---------- */
+const R_COMPACT = (km) => 0.62 * Math.pow(km / EARTH_R_KM, 0.42);
+const R_REAL = (km) => km / EARTH_R_KM;
+const rSunCompact = 4.4, rSunReal = 10.5;
+
+let realSizes = false;
+const sizeTargets = []; // {obj, compact, real}
+
+/* ---------- วงโคจร (วงรี Kepler) ---------- */
+function orbitPoint(a, e, M) {
+  // แก้ Kepler: E - e sin E = M (Newton)
+  let E = M + e * Math.sin(M);
+  for (let i = 0; i < 5; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const x = a * (Math.cos(E) - e);
+  const z = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  return [x, z];
+}
+function makeOrbitLine(a, e, color, opacity = .38) {
+  const pts = [];
+  for (let i = 0; i <= 360; i++) { const [x, z] = orbitPoint(a, e, (i / 360) * Math.PI * 2); pts.push(new THREE.Vector3(x, 0, z)); }
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  return new THREE.Line(g, m);
+}
+
+/* ---------- สร้างดาวเคราะห์ ---------- */
+const planetGeom = new THREE.SphereGeometry(1, 48, 32);
+const moonGeom = new THREE.SphereGeometry(1, 24, 16);
+const bodies = [];       // ข้อมูลสำหรับ label/info/animation
+const orbitLines = [];
+const ringMeshes = [];
+const moonGroups = [];
+const moonItems = [];
+const textureLoader = new THREE.TextureLoader();
+
+function ringTexture(tint, seed) {
+  const W = 512, H = 16, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); const r = rng(seed);
+  const col = new THREE.Color(tint);
+  for (let x = 0; x < W; x++) {
+    const t = x / W;
+    let a = 0.15 + 0.85 * Math.abs(Math.sin(t * 46 + Math.sin(t * 9) * 3));
+    a *= Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.35);
+    if (t > 0.52 && t < 0.62) a *= 0.12;                 // ช่อง Cassini
+    a *= 0.55 + r() * 0.45;
+    g.fillStyle = `rgba(${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)},${a.toFixed(3)})`;
+    g.fillRect(x, 0, 1, H);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+PLANETS.forEach((p, idx) => {
+  const a = DIST(p.au);
+  const orbitGroup = new THREE.Group();
+  orbitGroup.rotation.x = THREE.MathUtils.degToRad(p.inc || 0);
+  scene.add(orbitGroup);
+
+  const line = makeOrbitLine(a, p.ecc, 0x7fb0e8, 0.3);
+  orbitGroup.add(line); orbitLines.push(line);
+
+  const holder = new THREE.Group();
+  holder.rotation.z = THREE.MathUtils.degToRad(p.tilt || 0);
+  orbitGroup.add(holder);
+
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.02 });
+  if (!p.realTextures) mat.map = planetTexture(1200 + idx * 37, p.tex);
+  const mesh = new THREE.Mesh(planetGeom, mat);
+  const rc = R_COMPACT(p.rKm), rr = R_REAL(p.rKm);
+  mesh.scale.setScalar(rc);
+  holder.add(mesh);
+  sizeTargets.push({ obj: mesh, compact: rc, real: rr });
+
+  // บรรยากาศเรืองบาง ๆ
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: radialTexture([[0, 'rgba(255,255,255,.55)'], [.35, 'rgba(150,200,255,.22)'], [1, 'rgba(120,180,255,0)']], 128),
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55, color: new THREE.Color(p.tex.stops[Math.floor(p.tex.stops.length / 2)][1])
+  }));
+  halo.scale.setScalar(rc * 3.2);
+  holder.add(halo);
+
+  let cloudMesh = null;
+  if (p.key === 'earth') {
+    // ใช้ texture จริงจาก three.js ถ้าโหลดได้ (fallback = texture procedural)
+    textureLoader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_atmos_2048.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
+    textureLoader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_clouds_1024.png', (t) => {
+      cloudMesh = new THREE.Mesh(planetGeom, new THREE.MeshStandardMaterial({ alphaMap: t, transparent: true, opacity: .72, color: 0xffffff, roughness: 1, depthWrite: false }));
+      cloudMesh.scale.setScalar(rc * 1.014);
+      holder.add(cloudMesh);
+    });
+  }
+
+  if (p.ring) {
+    const rg = new THREE.RingGeometry(p.ring.inner, p.ring.outer, 160, 1);
+    const rmat = new THREE.MeshBasicMaterial({ map: ringTexture(p.ring.tint, 400 + idx), transparent: true, opacity: p.ring.opacity, side: THREE.DoubleSide, depthWrite: false });
+    const ring = new THREE.Mesh(rg, rmat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.scale.setScalar(rc);
+    holder.add(ring);
+    ringMeshes.push(ring);
+    sizeTargets.push({ obj: ring, compact: rc, real: rr });
+  }
+
+  const moonsOfPlanet = [];
+  if (p.moons && p.moons.length) {
+    const mg = new THREE.Group(); holder.add(mg); moonGroups.push(mg);
+    p.moons.forEach((m, mi) => {
+      const og = new THREE.Group();
+      og.rotation.x = (idx + mi) * 0.07 - 0.2;
+      mg.add(og);
+      const mMat = new THREE.MeshStandardMaterial({ color: m.col != null ? m.col : 0xc9c2b8, roughness: 0.95, metalness: 0 });
+      const mm = new THREE.Mesh(moonGeom, mMat);
+      const mr = R_COMPACT(m.rKm);
+      mm.scale.setScalar(mr);
+      mm.position.x = m.dist;
+      og.add(mm);
+      sizeTargets.push({ obj: mm, compact: mr, real: R_REAL(m.rKm) });
+      const mline = makeOrbitLine(m.dist, 0, 0x93b2d8, 0.22);
+      og.add(mline); orbitLines.push(mline);
+      if (m.tex === 'moon') {
+        textureLoader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/moon_1024.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; mMat.map = t; mMat.color.set(0xffffff); mMat.needsUpdate = true; });
+      }
+      moonItems.push({ og, mesh: mm, dist: m.dist, period: m.period, phase: mi * 1.7 });
+      moonsOfPlanet.push(m);
+    });
+  }
+
+  bodies.push({ ...p, orbitGroup, holder, mesh, halo, cloudRef: () => cloudMesh, a, phase: idx * 1.37 + 0.4, line });
+  orbitLines.push(line);
+});
+
+/* ---------- แถบดาวเคราะห์น้อย ---------- */
+const beltGroup = new THREE.Group();
+scene.add(beltGroup);
+{
+  const N = 1700;
+  const inst = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(1, 0),
+    new THREE.MeshStandardMaterial({ color: 0x9e9384, roughness: 1, flatShading: true }),
+    N
+  );
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const r = rng(777);
+  for (let i = 0; i < N; i++) {
+    const au = 2.1 + Math.pow(r(), 1.1) * 1.3;
+    const rad = DIST(au) + (r() - 0.5) * 1.6;
+    const ang = r() * Math.PI * 2;
+    v.set(Math.cos(ang) * rad, (r() - 0.5) * 1.5, Math.sin(ang) * rad);
+    e.set(r() * 6.28, r() * 6.28, r() * 6.28); q.setFromEuler(e);
+    s.setScalar(0.024 + Math.pow(r(), 3) * 0.075);
+    m4.compose(v, q, s); inst.setMatrixAt(i, m4);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  beltGroup.add(inst);
+}
+
+/* ---------- ป้ายชื่อ ---------- */
+const labelLayer = $('#labels');
+const labelEls = [];
+const worldV = new THREE.Vector3();
+
+function addLabel(obj, th, en, cls, onClick) {
+  const el = document.createElement('div');
+  el.className = 'plabel ' + (cls || '');
+  el.innerHTML = `<span class="t">${th}</span><span class="e">${en}</span>`;
+  el.addEventListener('click', onClick);
+  labelLayer.appendChild(el);
+  labelEls.push({ el, obj, th, en, key: null });
+  return el;
+}
+addLabel(sunMesh, 'ดวงอาทิตย์', 'Sun', 'sun', () => select('sun'));
+
+/* ---------- เลือกดาว / ข้อมูล ---------- */
+let selectedKey = 'sun';
+let followOn = true;
+const infoBox = $('#info');
+
+const SUN_FACTS = [
+  ['เส้นผ่านศูนย์กลาง', '1,391,000 กม. (109 × โลก)'],
+  ['มวล', '~99.86% ของทั้งระบบสุริยะ'],
+  ['อุณหภูมิผิว', '~5,500 °C'],
+  ['อุณหภูมิแกน', '~15 ล้าน °C'],
+  ['อายุ', '~4.6 พันล้านปี'],
+  ['หมุนรอบตัวเอง', '25–35 วัน']
+];
+const SUN_NOTE = 'ดาวฤกษ์ชนิด G2V — หลอมไฮโดรเจนเป็นฮีเลียมประมาณ 600 ล้านตันต่อวินาที แสงที่เห็นใช้เวลา ~8 นาที 19 วินาทีเดินทางมาถึงโลก';
+
+function renderInfo(key) {
+  let name, en, facts, note;
+  if (key === 'sun') { name = 'ดวงอาทิตย์'; en = 'Sun'; facts = SUN_FACTS; note = SUN_NOTE; }
+  else {
+    const b = bodies.find((x) => x.key === key);
+    name = b.th; en = b.en; facts = b.facts; note = b.note;
+  }
+  infoBox.innerHTML = `<div class="nm"><b>${name}</b><span>${en}</span></div>
+    <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <div class="note">${note}</div>`;
+  infoBox.classList.add('show');
+}
+
+function worldPosition(key, out) {
+  if (key === 'sun') return out.set(0, 0, 0);
+  const b = bodies.find((x) => x.key === key);
+  return b.mesh.getWorldPosition(out);
+}
+
+let camAnim = null;
+function select(key, animate = true) {
+  selectedKey = key;
+  renderInfo(key);
+  $('#target').value = key;
+  for (const l of labelEls) l.el.classList.toggle('sel', l.key === key);
+  for (const b of bodies) {
+    const on = b.key === key;
+    b.line.material.opacity = on ? 0.85 : 0.3;
+    b.line.material.color.set(on ? 0x9fd6ff : 0x7fb0e8);
+  }
+  if (!animate) { controls.target.copy(worldPosition(key, worldV)); return; }
+  const target = worldPosition(key, worldV).clone();
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (key !== 'sun') {
+    // เอียงมุมกล้องไปทางด้านที่แสงอาทิตย์ส่อง เพื่อให้เห็นด้านสว่างของดาว
+    const sunDir = target.clone().negate().normalize();
+    dir.multiplyScalar(0.55).addScaledVector(sunDir, 0.8);
+    dir.y += 0.12;
+    dir.normalize();
+  }
+  let dist;
+  if (key === 'sun') dist = 330;
+  else { const b = bodies.find((x) => x.key === key); dist = Math.max(b.mesh.scale.x * 6.5, 2.4); }
+  const toPos = target.clone().add(dir.multiplyScalar(dist));
+  camAnim = { t: 0, dur: 0.85, from: camera.position.clone(), to: toPos, fromT: controls.target.clone(), toT: target };
+}
+
+/* ---------- คลิกเลือกดาว ---------- */
+const raycaster = new THREE.Raycaster();
+const pickables = [sunMesh, ...bodies.map((b) => b.mesh)];
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  downAt = null;
+  if (moved > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObjects(pickables, false)[0];
+  if (hit) {
+    const key = hit.object === sunMesh ? 'sun' : bodies.find((b) => b.mesh === hit.object).key;
+    select(key);
+  }
+});
+
+/* ---------- เมนู + ป้ายชื่อดาวเคราะห์ ---------- */
+labelEls[0].key = 'sun';
+const targetSel = $('#target');
+targetSel.innerHTML = '<option value="sun">ภาพรวมทั้งระบบ</option>' +
+  PLANETS.map((p) => `<option value="${p.key}">${p.th} · ${p.en}</option>`).join('');
+bodies.forEach((b) => {
+  addLabel(b.mesh, b.th, b.en, '', () => select(b.key));
+  labelEls[labelEls.length - 1].key = b.key;
+});
+
+// วัดขนาดป้ายชื่อไว้ล่วงหน้า (สำหรับหลบการทับกัน)
+requestAnimationFrame(() => {
+  for (const l of labelEls) { l.el.style.display = 'flex'; l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+});
+
+const glowSprites = [glowA, glowB, ...bodies.map((b) => b.halo)];
+
+/* ---------- สถานะ UI ---------- */
+let playing = true;
+let simDays = 0;
+let labelsOn = true;
+const speedEl = $('#speed'), speedVal = $('#speedVal'), dateVal = $('#dateVal');
+
+function dps() { return 0.1 * Math.pow(10, (Number(speedEl.value) / 100) * 3.3); }
+function fmtSpeed(d) {
+  if (d < 1) return d.toFixed(2) + ' วัน/วิ';
+  if (d < 365) return Math.round(d) + ' วัน/วิ';
+  return (d / 365).toFixed(1) + ' ปี/วิ';
+}
+function updateSpeedLabel() { speedVal.textContent = fmtSpeed(dps()); }
+speedEl.addEventListener('input', updateSpeedLabel);
+updateSpeedLabel();
+
+function setPlaying(v) {
+  playing = v;
+  const el = $('#playBtn');
+  el.textContent = v ? '⏸ หยุด' : '▶ เล่น';
+  el.classList.toggle('on', v);
+}
+$('#playBtn').addEventListener('click', () => setPlaying(!playing));
+$('#nowBtn').addEventListener('click', () => { simDays = 0; });
+setPlaying(true);
+
+$('#target').addEventListener('change', (e) => select(e.target.value));
+$('#follow').addEventListener('change', (e) => { followOn = e.target.checked; });
+$('#resetView').addEventListener('click', () => select('sun'));
+$('#toggle-ui').addEventListener('click', () => document.body.classList.toggle('ui-open'));
+
+function bindToggle(id, fn) {
+  const el = $(id);
+  el.addEventListener('change', () => fn(el.checked));
+  fn(el.checked);
+}
+bindToggle('#cLabels', (v) => { labelsOn = v; });
+bindToggle('#cOrbits', (v) => orbitLines.forEach((l) => (l.visible = v)));
+bindToggle('#cMoons', (v) => moonGroups.forEach((g) => (g.visible = v)));
+bindToggle('#cRings', (v) => ringMeshes.forEach((r) => (r.visible = v)));
+bindToggle('#cBelt', (v) => { beltGroup.visible = v; });
+bindToggle('#cStars', (v) => { stars.visible = v; });
+bindToggle('#cGlow', (v) => glowSprites.forEach((s) => (s.visible = v)));
+bindToggle('#cReal', (v) => { realSizes = v; });
+
+/* ---------- ลูปหลัก ---------- */
+const clock = { last: performance.now() };
+const tmpV = new THREE.Vector3();
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - clock.last) / 1000;
+  clock.last = now;
+  dt = Math.min(Math.max(dt, 0), 0.08);
+  if (playing) simDays += dt * dps();
+
+  // ดาวเคราะห์: วงโคจรวงรี + หมุนรอบตัวเอง
+  for (const b of bodies) {
+    const M = (Math.PI * 2 * simDays) / b.period + b.phase;
+    const [x, z] = orbitPoint(b.a, b.ecc, M);
+    b.holder.position.set(x, 0, z);
+    const rotDays = b.rot / 24;
+    b.mesh.rotation.y = (Math.PI * 2 * simDays) / rotDays + b.phase * 3;
+    const cl = b.cloudRef && b.cloudRef();
+    if (cl) cl.rotation.y = b.mesh.rotation.y * 1.12 + 0.6;
+    b.halo.scale.setScalar(b.mesh.scale.x * 3.4);
+  }
+  // ดวงจันทร์
+  for (const m of moonItems) m.og.rotation.y = (Math.PI * 2 * simDays) / m.period + m.phase;
+  // แถบดาวเคราะห์น้อย
+  beltGroup.rotation.y = -(simDays / 1680) * Math.PI * 2;
+
+  // ขนาดดาว (สัดส่วนย่อ ↔ ตามจริง) แบบค่อย ๆ เปลี่ยน
+  for (const st of sizeTargets) {
+    const tg = realSizes ? st.real : st.compact;
+    const cur = st.obj.scale.x;
+    st.obj.scale.setScalar(cur + (tg - cur) * Math.min(1, dt * 5));
+  }
+  sunMesh.rotation.y = (simDays / 27) * Math.PI * 2;
+
+  // กล้อง: แอนิเมชันเลือกดาว / ติดตามดาว
+  if (camAnim) {
+    camAnim.t += dt / camAnim.dur;
+    const k = Math.min(1, camAnim.t);
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    camera.position.lerpVectors(camAnim.from, camAnim.to, e);
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, e);
+    if (k >= 1) camAnim = null;
+  } else if (followOn) {
+    worldPosition(selectedKey, worldV);
+    tmpV.copy(worldV).sub(controls.target);
+    controls.target.add(tmpV);
+    camera.position.add(tmpV);
+  }
+  controls.update();
+
+  // ป้ายชื่อ (จัดลำดับความสำคัญ + หลบไม่ให้ทับกัน)
+  if (!labelsOn) {
+    for (const l of labelEls) l.el.style.display = 'none';
+  } else {
+    const cand = [];
+    for (const l of labelEls) {
+      l.obj.getWorldPosition(worldV).project(camera);
+      if (worldV.z < -1 || worldV.z > 1) { l.el.style.display = 'none'; continue; }
+      const x = (worldV.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-worldV.y * 0.5 + 0.5) * window.innerHeight;
+      if (x < -120 || x > window.innerWidth + 120 || y < -60 || y > window.innerHeight + 60) { l.el.style.display = 'none'; continue; }
+      l._x = x; l._y = y; l._sel = (l.key === selectedKey);
+      cand.push(l);
+    }
+    cand.sort((a, b) => (b._sel - a._sel) || (a._y - b._y));
+    const boxes = [];
+    for (const l of cand) {
+      const w = l.w || 96, h = l.h || 40;
+      const r = { x1: l._x - w / 2 - 4, x2: l._x + w / 2 + 4, y1: l._y - h * 1.55 - 2, y2: l._y - h * 0.45 + 2 };
+      let hit = false;
+      for (const b of boxes) if (r.x1 < b.x2 && r.x2 > b.x1 && r.y1 < b.y2 && r.y2 > b.y1) { hit = true; break; }
+      if (hit && !l._sel) { l.el.style.display = 'none'; continue; }
+      boxes.push(r);
+      l.el.style.display = 'flex';
+      l.el.style.transform = `translate(${l._x.toFixed(1)}px,${l._y.toFixed(1)}px) translate(-50%,-150%)`;
+    }
+  }
+
+  // วันที่จำลอง
+  const dd = new Date(Date.now() + simDays * 86400000);
+  dateVal.textContent = 'วันที่จำลอง: ' + dd.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  renderer.render(scene, camera);
+}
+
+/* ---------- เริ่มต้น ---------- */
+select('sun', false);
+camera.position.set(0, 135, 300);
+controls.target.set(0, 0, 0);
+controls.update();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
